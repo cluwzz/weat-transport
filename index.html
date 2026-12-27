@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weat Transport</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f8;color:#203044;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#102d4b,#24659a);color:white;padding:28px 20px}
+.wrap,main{max-width:1100px;margin:auto}
+.brand{font-size:30px;font-weight:900;letter-spacing:2px}
+.sub{margin-top:7px;color:#d4e5f4}
+main{padding:22px 16px}
+.tabs,.directions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button{font:inherit;cursor:pointer;border:0}
+.tab,.line,.direction{padding:12px 16px;border-radius:10px;background:white;color:#174879;font-weight:700}
+.tab.active,.line.active,.direction.active{background:#174879;color:white}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px}
+.panel{background:white;border-radius:14px;padding:18px;box-shadow:0 3px 14px #183a5810;min-width:0}
+h2{font-size:20px;margin:0 0 14px}
+.lines{display:flex;flex-direction:column;gap:8px}
+.line{text-align:left;border:1px solid #e3eaf0}
+.line small{display:block;font-weight:400;margin-top:4px;opacity:.8}
+.route-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.route-title{font-size:23px;font-weight:800}
+.route-sub{color:#718096;margin-top:5px}
+.pill{background:#e6f1fb;color:#17558a;border-radius:20px;padding:6px 10px;font-size:12px;font-weight:700;height:max-content}
+.notice{background:#fff5d9;color:#765316;padding:11px 13px;border-radius:9px;margin:15px 0;font-size:14px;line-height:1.5}
+.directions{margin-top:18px}
+.direction{background:#edf2f7}
+label{display:block;font-size:13px;font-weight:700;color:#64748b;margin:18px 0 7px}
+select{width:100%;max-width:420px;padding:12px;border:1px solid #d5e0e9;border-radius:9px;background:white;font:inherit;color:#203044}
+.stop-list{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0 22px}
+.stop-chip{background:#edf3f8;border:1px solid #dce6ee;color:#31516c;border-radius:8px;padding:8px 10px;font-size:13px}
+.stop-chip.selected{background:#174879;color:white;border-color:#174879}
+.schedule{margin-top:22px;border-top:1px solid #e6edf2;padding-top:18px}
+.schedule-heading{font-size:18px;font-weight:800;margin-bottom:14px}
+.hour-row{display:flex;align-items:baseline;gap:15px;padding:11px 4px;border-bottom:1px solid #edf1f4;min-height:43px}
+.hour{font-weight:800;color:#174879;font-size:16px;flex:0 0 28px;font-variant-numeric:tabular-nums}
+.minutes{display:flex;flex-wrap:wrap;gap:0 15px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.minute{white-space:nowrap}
+.empty{color:#718096;line-height:1.6;padding:12px 0}
+.small{font-size:12px;color:#718096;margin-top:10px}
+footer{text-align:center;color:#8492a1;padding:25px;font-size:13px}
+@media(max-width:680px){
+ .layout{grid-template-columns:1fr}
+ .lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .line{min-width:0}
+ .hour-row{gap:10px}
+ .minutes{gap:0 10px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="brand">WEAT TRANSPORT</div>
+ <div class="sub">Your journey starts here.</div>
+</div></header>
+
+<main>
+<nav class="tabs" id="tabs"></nav>
+<div class="layout">
+ <section class="panel">
+  <h2>Choose a line</h2>
+  <div class="lines" id="lines"></div>
+ </section>
+ <section class="panel" id="details">
+  Choose a line to view its timetable.
+ </section>
+</div>
+</main>
+<footer>Weat Transport · Timetables</footer>
+
+<script>
+const data={
+"Buses":[
+{id:"1",from:"E. R. Klikowa",to:"Railway Station",
+stops:["E. R. Klikowa","Klikowa","Merriweather","Klikowa Railway","G. Gotisch","Michroma Forest","M. Bloxway","Guru","Merriweather Railway","Railway Station"],
+offsets:[0,1,3,4,6,8,10,13,16,17],
+start:"08:34",break:8,turn:1,finishHour:23,finish:"return"},
+{id:"2",from:"E. R. Klikowa",to:"Balthazar",
+stops:["E. R. Klikowa","Klikowa","Merriweather","Balthazar","Balthazar Loop"],
+offsets:[0,1,3,5,6],
+start:"12:17",break:6,turn:1,finishHour:18,finish:"return"},
+{id:"2A",from:"Balthazar Loop",to:"Railway Station",
+stops:["Balthazar Loop","Sunshine City","Shine Street","M. Grinche","Arimo","Railway Station"],
+offsets:[0,2,4,5,7,9],
+start:"07:02",break:8,turn:0,finishHour:21,finish:"return",
+notice:"Trolleybus 2A starts on 1 January 2027. Bus 2A remains available."},
+{id:"3",from:"Railway Station",to:"Mäipluss",
+stops:["Railway Station","Arimo","Benton","Rathaus","Mäipluss"],
+offsets:[0,2,5,6,7],
+start:"15:17",break:6,turn:0,finishHour:21,finish:"outbound",
+returnExtra:["Jévisme"],
+notice:"Jévisme is served only towards Railway Station. Its exact timetable time has not been supplied."},
+{id:"5",from:"Serupuuvilja",to:"Airport",
+stops:["Serupuuvilja","Serupuuvilja kool","Balthazar Loop","Sunshine City","Shine Street","M. Grinche","Arimo","Jévisme","Jévisme Depo","Airport"],
+offsets:[0,1,3,5,7,8,9,10,12,16],
+start:"06:20",break:6,turn:0,finishHour:23,finish:"return",
+oneWay:["Serupuuvilja kool"]}
+],
+"Trams":[
+{id:"1",from:"Parking Lot",to:"Merriweather",
+stops:["Parking Lot","E. R. Klikowa","Klikowa","Merriweather"]},
+{id:"2",from:"Balthazar",to:"Śavétrejvy",
+stops:["Balthazar","Linda","Śavétrejvy"],
+offsets:[0,2,5],start:"07:08",break:15,turn:0,
+finishHour:23,finish:"return",
+notice:"Starts on 1 January 2027."}
+],
+"Trolleybuses":[
+{id:"2A",from:"Railway Station",to:"Balthazar Loop",
+stops:["Railway Station","Arimo","M. Grinche","Shine Street","Sunshine City","Balthazar Loop"],
+offsets:[9,7,5,4,2,0],
+start:"07:02",break:8,turn:0,finishHour:21,finish:"return",
+notice:"Starts on 1 January 2027. Uses the Line 2A timetable."}
+],
+"Regional Lines":[
+{id:"X4",from:"Jévisme Depo",to:"Rathaus",
+stops:["Jévisme Depo","Jévisme","Benton","Rathaus"]}
+]
+};
+
+let category="Buses";
+let selected="1";
+let direction="out";
+let selectedStop=0;
+
+const tabs=document.getElementById("tabs");
+const lines=document.getElementById("lines");
+const details=document.getElementById("details");
+
+function minutes(t){
+ const [h,m]=t.split(":").map(Number);
+ return h*60+m;
+}
+function clock(n){
+ return String(Math.floor(n/60)%24).padStart(2,"0")+":"+
+ String(n%60).padStart(2,"0");
+}
+function getRoute(){
+ return data[category].find(r=>r.id===selected);
+}
+function getStops(r,back){
+ if(!back)return [...r.stops];
+ let a=[...r.stops].reverse();
+ if(r.oneWay)a=a.filter(s=>!r.oneWay.includes(s));
+ if(r.returnExtra){
+  a.splice(2,0,...r.returnExtra);
+ }
+ return a;
+}
+function getSchedule(r){
+ if(!r.offsets)return null;
+ const duration=r.offsets[r.offsets.length-1]-r.offsets[0];
+ const base=minutes(r.start);
+ const times=Array.from({length:r.stops.length},()=>[]);
+ let current=base;
+ let guard=0;
+
+ while(guard++<200){
+  const outEnd=current+duration;
+  const returnStart=outEnd+r.break;
+  const returnEnd=returnStart+duration;
+  const finalArrival=r.finish==="outbound"?outEnd:returnEnd;
+  const isFinal=Math.floor(finalArrival/60)===r.finishHour ||
+                finalArrival>=r.finishHour*60;
+
+  // Outbound departures
+  r.stops.forEach((s,i)=>{
+   const t=current+(r.offsets[i]-r.offsets[0]);
+   times[i].push(t);
+  });
+
+  // Return departures, in reverse order
+  if(r.finish!=="outbound"||!isFinal){
+   r.stops.forEach((s,i)=>{
+    const t=returnStart+(duration-(r.offsets[i]-r.offsets[0]));
+    times[i].push(t);
+   });
+  }
+
+  if(isFinal)break;
+  current=returnEnd+(r.turn||0);
+ }
+ return times;
+}
+function renderTabs(){
+ tabs.innerHTML="";
+ Object.keys(data).forEach(c=>{
+  const b=document.createElement("button");
+  b.className="tab"+(c===category?" active":"");
+  b.textContent=c;
+  b.onclick=()=>{
+   category=c;selected=data[c][0].id;
+   direction="out";selectedStop=0;render();
+  };
+  tabs.appendChild(b);
+ });
+}
+function renderLines(){
+ lines.innerHTML="";
+ data[category].forEach(r=>{
+  const b=document.createElement("button");
+  b.className="line"+(r.id===selected?" active":"");
+  b.innerHTML=`Line ${r.id}<small>${r.from} – ${r.to}</small>`;
+  b.onclick=()=>{
+   selected=r.id;direction="out";selectedStop=0;render();
+  };
+  lines.appendChild(b);
+ });
+}
+function renderSchedule(r){
+ const all=getSchedule(r);
+ if(!all)return '<div class="empty">No timetable has been supplied for this line yet.</div>';
+
+ const index=selectedStop;
+ const stopTimes=all[index]||[];
+ const filtered=stopTimes.filter(t=>direction==="out"?
+  (t>=0):true);
+
+ if(!stopTimes.length){
+  return '<div class="empty">Exact departure times for this stop have not been provided.</div>';
+ }
+
+ let hours={};
+ stopTimes.forEach(t=>{
+  const h=Math.floor(t/60);
+  if(h<0||h>23)return;
+  if(!hours[h])hours[h]=[];
+  hours[h].push(t%60);
+ });
+
+ let html="";
+ Object.keys(hours).sort((a,b)=>Number(a)-Number(b)).forEach(h=>{
+  const mins=[...new Set(hours[h])].sort((a,b)=>a-b);
+  html+=`<div class="hour-row">
+   <span class="hour">${String(h).padStart(2,"0")}</span>
+   <div class="minutes">${mins.map(m=>`<span class="minute">${String(m).padStart(2,"0")}</span>`).join("")}</div>
+  </div>`;
+ });
+ return html||'<div class="empty">No departures listed.</div>';
+}
+function renderDetails(){
+ const r=getRoute();
+ const back=direction==="back";
+ const stops=getStops(r,back);
+ const selectedName=stops[selectedStop]||stops[0];
+ const index=r.stops.indexOf(selectedName);
+ const extraUnknown=selectedName==="Jévisme"&&category==="Buses"&&r.id==="3";
+ const scheduleIndex=back&&r.returnExtra&&selectedName==="Jévisme"?-1:index;
+ const notice=r.notice||"";
+
+ details.innerHTML=`
+ <div class="route-head">
+  <div>
+   <div class="route-title">Line ${r.id}</div>
+   <div class="route-sub">${back?r.to+" → "+r.from:r.from+" → "+r.to}</div>
+  </div>
+  <span class="pill">${category}</span>
+ </div>
+ ${notice?`<div class="notice">${notice}</div>`:""}
+ <div class="directions">
+  <button class="direction ${!back?"active":""}" id="out">Towards ${r.to}</button>
+  <button class="direction ${back?"active":""}" id="back">Towards ${r.from}</button>
+ </div>
+ <div class="schedule">
+  <div class="schedule-heading">Choose a stop</div>
+  <div class="stop-list">
+   ${stops.map((s,i)=>`<button class="stop-chip ${i===selectedStop?"selected":""}" data-stop="${i}">${s}</button>`).join("")}
+  </div>
+  <div class="schedule-heading">Departures · ${selectedName}</div>
+  <div id="times"></div>
+  <div class="small">Times are shown as hour on the left and departure minutes in one row.</div>
+ </div>`;
+
+ document.getElementById("out").onclick=()=>{direction="out";selectedStop=0;renderDetails()};
+ document.getElementById("back").onclick=()=>{direction="back";selectedStop=0;renderDetails()};
+ details.querySelectorAll("[data-stop]").forEach(b=>{
+  b.onclick=()=>{selectedStop=Number(b.dataset.stop);renderDetails()};
+ });
+
+ const times=document.getElementById("times");
+ if(scheduleIndex<0||extraUnknown){
+  times.innerHTML='<div class="empty">The exact time for this stop has not been supplied yet.</div>';
+ }else{
+  const all=getSchedule(r);
+  if(!all||!all[scheduleIndex]){
+   times.innerHTML='<div class="empty">No timetable has been supplied for this line yet.</div>';
+  }else{
+   let values=all[scheduleIndex];
+   // Show only departures in the selected direction.
+   // First occurrence is outbound, second occurrence is return per cycle.
+   let selectedTimes=[];
+   for(let i=0;i<values.length;i++){
+    const isOut=i%2===0;
+    if((direction==="out"&&isOut)||(direction==="back"&&!isOut)){
+     selectedTimes.push(values[i]);
+    }
+   }
+   let hours={};
+   selectedTimes.forEach(t=>{
+    const h=Math.floor(t/60);
+    if(h<0||h>23)return;
+    if(!hours[h])hours[h]=[];
+    hours[h].push(t%60);
+   });
+   let html="";
+   Object.keys(hours).sort((a,b)=>Number(a)-Number(b)).forEach(h=>{
+    const ms=hours[h].sort((a,b)=>a-b);
+    html+=`<div class="hour-row">
+     <span class="hour">${String(h).padStart(2,"0")}</span>
+     <div class="minutes">${ms.map(m=>`<span class="minute">${String(m).padStart(2,"0")}</span>`).join("")}</div>
+    </div>`;
+   });
+   times.innerHTML=html||'<div class="empty">No departures listed.</div>';
+  }
+ }
+}
+function render(){
+ renderTabs();
+ renderLines();
+ renderDetails();
+}
+render();
+</script>
+</body>
+</html>
